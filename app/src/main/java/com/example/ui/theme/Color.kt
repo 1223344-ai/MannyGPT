@@ -1,0 +1,43 @@
+package com.example.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// New Year Midnight Pine & Champagne Gold Dark Palette
+val WinterNightBg = Color(0xFF081018)
+val FrostedPineSurface = Color(0xFF101B26)
+val DeepFrostVariant = Color(0xFF182735)
+val IceHairlineDark = Color(0xFF243647)
+val IceHairlineVariantDark = Color(0xFF1C2B39)
+val ChampagneGoldPrimary = Color(0xFFF4CC6B)
+val GoldInkDark = Color(0xFF1C1504)
+val WarmGoldContainerDark = Color(0xFF272214)
+val WarmGoldTextDark = Color(0xFFFCE7B2)
+val IceFrostSecondary = Color(0xFF8FD3F4)
+val IceInkDark = Color(0xFF071924)
+val IceContainerDark = Color(0xFF152938)
+val IceTextDark = Color(0xFFD6F0FC)
+val HollyBerryTertiary = Color(0xFFEB6D7C)
+val SnowWhiteInk = Color(0xFFF2F7FB)
+val FrostedSilverText = Color(0xFFA2B5C7)
+val WinterErrorDark = Color(0xFFF28B96)
+val WinterErrorContainerDark = Color(0xFF321820)
+val WinterOnErrorContainerDark = Color(0xFFFFD9DD)
+
+// New Year Crisp Snow & Evergreen Light Palette
+val FreshSnowBg = Color(0xFFF5F9FC)
+val PureFrostCard = Color(0xFFFFFFFF)
+val IceMistVariant = Color(0xFFE9F1F8)
+val IceHairlineLight = Color(0xFFD0DFEC)
+val IceHairlineVariantLight = Color(0xFFE1ECF4)
+val EvergreenPinePrimary = Color(0xFF14533C)
+val PineContainerLight = Color(0xFFDCEFE6)
+val PineOnContainerLight = Color(0xFF0B3626)
+val WarmGoldSecondaryLight = Color(0xFFB88616)
+val GoldContainerLight = Color(0xFFF8EED3)
+val GoldOnContainerLight = Color(0xFF3A2903)
+val HollyBerryLight = Color(0xFFC43E4E)
+val WinterInkLight = Color(0xFF0F1B26)
+val WinterSlateMutedLight = Color(0xFF536678)
+val WinterErrorLight = Color(0xFFBA3143)
+val WinterErrorContainerLight = Color(0xFFFBE8EB)
+val WinterOnErrorContainerLight = Color(0xFF8A1E2C)
