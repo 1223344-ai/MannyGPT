@@ -32,6 +32,7 @@ import com.example.telegram.TelegramUiState
 import com.example.util.AttachedVideoData
 import com.example.util.NetworkMonitor
 import com.example.util.copyAndInspectVideo
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
@@ -137,6 +138,7 @@ class MannyChatViewModel(application: Application) : AndroidViewModel(applicatio
     private var lastFailedUserMessageId: String? = null
     private var lastFailedBitmap: Bitmap? = null
     private var lastFailedImagePath: String? = null
+    private var lastFailedFile: InlineAttachmentData? = null
     private var lastFailedVideo: AttachedVideoData? = null
     private var isFlushingQueue = false
 
@@ -327,6 +329,10 @@ class MannyChatViewModel(application: Application) : AndroidViewModel(applicatio
     fun startNewChat() {
         stopGeneration()
         lastFailedUserMessageId = null
+        lastFailedBitmap = null
+        lastFailedImagePath = null
+        lastFailedFile = null
+        lastFailedVideo = null
         activeSessionIdFlow.value = null
         _uiState.update {
             it.copy(
@@ -350,6 +356,10 @@ class MannyChatViewModel(application: Application) : AndroidViewModel(applicatio
         if (sessionId == _uiState.value.currentSessionId) return
         stopGeneration()
         lastFailedUserMessageId = null
+        lastFailedBitmap = null
+        lastFailedImagePath = null
+        lastFailedFile = null
+        lastFailedVideo = null
         activeSessionIdFlow.value = sessionId
         _uiState.update {
             it.copy(
@@ -690,6 +700,7 @@ class MannyChatViewModel(application: Application) : AndroidViewModel(applicatio
                 lastFailedUserMessageId = insertedUserMessageId
                 lastFailedBitmap = attachedBitmap
                 lastFailedImagePath = attachedPath
+                lastFailedFile = attachedFile
                 lastFailedVideo = attachedVideo
                 _uiState.update {
                     it.copy(
@@ -707,6 +718,7 @@ class MannyChatViewModel(application: Application) : AndroidViewModel(applicatio
                 lastFailedUserMessageId = insertedUserMessageId
                 lastFailedBitmap = attachedBitmap
                 lastFailedImagePath = attachedPath
+                lastFailedFile = attachedFile
                 lastFailedVideo = attachedVideo
                 _uiState.update {
                     it.copy(
@@ -880,9 +892,11 @@ class MannyChatViewModel(application: Application) : AndroidViewModel(applicatio
         val lastPrompt = _uiState.value.lastFailedPrompt ?: return
         val retryBitmap = lastFailedBitmap
         val retryImagePath = lastFailedImagePath
+        val retryFile = lastFailedFile
         val retryVideo = lastFailedVideo
         lastFailedBitmap = null
         lastFailedImagePath = null
+        lastFailedFile = null
         lastFailedVideo = null
         _uiState.update {
             it.copy(
@@ -890,6 +904,7 @@ class MannyChatViewModel(application: Application) : AndroidViewModel(applicatio
                 lastFailedPrompt = null,
                 attachedImageBitmap = retryBitmap ?: it.attachedImageBitmap,
                 attachedImagePath = retryImagePath ?: it.attachedImagePath,
+                attachedFile = retryFile ?: it.attachedFile,
                 attachedVideo = retryVideo ?: it.attachedVideo
             )
         }
@@ -982,18 +997,41 @@ class MannyChatViewModel(application: Application) : AndroidViewModel(applicatio
             val resolver = getApplication<Application>().contentResolver
             val mimeType = resolver.getType(uri) ?: "application/octet-stream"
             var displayName = "document"
-            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            var reportedSize = -1L
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                     if (idx >= 0) {
                         displayName = cursor.getString(idx) ?: displayName
                     }
+                    val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) {
+                        reportedSize = cursor.getLong(sizeIdx)
+                    }
                 }
             }
-            val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
-                ?: return Result.failure(IllegalStateException("EMPTY"))
-            if (bytes.size > MAX_FILE_BYTES) {
+            if (reportedSize > MAX_FILE_BYTES) {
                 return Result.failure(IllegalStateException("TOO_LARGE"))
+            }
+            val input = resolver.openInputStream(uri)
+                ?: return Result.failure(IllegalStateException("EMPTY"))
+            val buffer = ByteArray(16 * 1024)
+            val output = ByteArrayOutputStream()
+            var totalRead = 0
+            input.use { stream ->
+                while (true) {
+                    val read = stream.read(buffer)
+                    if (read == -1) break
+                    totalRead += read
+                    if (totalRead > MAX_FILE_BYTES) {
+                        return Result.failure(IllegalStateException("TOO_LARGE"))
+                    }
+                    output.write(buffer, 0, read)
+                }
+            }
+            val bytes = output.toByteArray()
+            if (bytes.isEmpty()) {
+                return Result.failure(IllegalStateException("EMPTY"))
             }
             Result.success(InlineAttachmentData(bytes = bytes, mimeType = mimeType, displayName = displayName))
         } catch (e: Exception) {
